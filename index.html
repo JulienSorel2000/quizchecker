@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>判断对错</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #f8f6f1; --card: #ffffff; --primary: #2d5a27; --primary-light: #e8f0e6;
+    --accent: #c4a35a; --text: #2c2c2c; --text-light: #6b6b6b;
+    --correct: #2d5a27; --correct-bg: #e8f0e6; --wrong: #b5403a; --wrong-bg: #fce8e7;
+    --border: #e2ddd5; --shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+  body {
+    min-height: 100vh; background: var(--bg); font-family: 'DM Sans', sans-serif;
+    color: var(--text); display: flex; flex-direction: column; align-items: center;
+    padding: 40px 20px;
+  }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  h1 {
+    font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 800;
+    margin-bottom: 4px; color: var(--primary); letter-spacing: -0.5px;
+  }
+  .subtitle { color: var(--text-light); font-size: 14px; margin-bottom: 36px; margin-top: 4px; }
+  .card {
+    background: var(--card); border-radius: 16px; padding: 32px 28px;
+    box-shadow: var(--shadow); border: 1px solid var(--border);
+    max-width: 400px; width: 100%; animation: fadeSlide 0.3s ease;
+  }
+  .card-wide { max-width: 500px; }
+  label { font-size: 15px; font-weight: 600; margin-bottom: 12px; display: block; }
+  .input-row { display: flex; gap: 10px; align-items: center; }
+  input[type="text"], input[type="number"] {
+    flex: 1; padding: 12px 16px; font-size: 18px; font-family: 'DM Mono', monospace;
+    font-weight: 600; border: 2px solid var(--border); border-radius: 10px; outline: none;
+    background: var(--bg); color: var(--text); transition: border-color 0.2s;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  input:focus { border-color: var(--primary); }
+  input::placeholder { color: #b5b0a6; text-transform: none; letter-spacing: 0; }
+  .btn {
+    padding: 12px 20px; background: var(--primary); color: #fff; border: none;
+    border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; transition: transform 0.15s; white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-full { width: 100%; padding: 14px; border-radius: 12px; }
+  .btn-outline {
+    padding: 12px 20px; background: none; color: var(--text-light); border: 2px solid var(--border);
+    border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; transition: transform 0.15s;
+    width: 100%; margin-top: 10px;
+  }
+  .btn-outline:active { transform: scale(0.96); }
+  .btn-back {
+    margin-top: 12px; background: none; border: none; color: var(--text-light);
+    font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; padding: 4px 0;
+  }
+  .tag {
+    display: inline-block; background: var(--primary-light); color: var(--primary);
+    font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 20px;
+    margin-bottom: 16px; font-family: 'DM Mono', monospace;
+  }
+  .hint { margin-top: 16px; font-size: 12px; color: var(--text-light); text-align: center; }
+  .progress-wrap { margin-bottom: 24px; max-width: 400px; width: 100%; }
+  .progress-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .progress-label { font-size: 13px; color: var(--text-light); }
+  .progress-num { font-size: 13px; color: var(--primary); font-weight: 600; font-family: 'DM Mono', monospace; }
+  .progress-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius: 3px; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .score { font-family: 'Playfair Display', serif; font-size: 56px; font-weight: 800; line-height: 1; }
+  .score.high { color: var(--correct); }
+  .score.mid { color: var(--accent); }
+  .score.low { color: var(--wrong); }
+  .score-sub { color: var(--text-light); font-size: 14px; margin-top: 8px; }
+  .round-badge {
+    display: inline-block; background: var(--primary-light); color: var(--primary);
+    font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px;
+    margin-bottom: 12px; font-family: 'DM Mono', monospace;
+  }
+  .dots { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 20px; }
+  .dot {
+    width: 24px; height: 24px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; font-family: 'DM Mono', monospace;
+  }
+  .dot.ok { background: var(--correct-bg); color: var(--correct); }
+  .dot.no { background: var(--wrong-bg); color: var(--wrong); }
+  .wrong-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; color: var(--wrong); }
+  .wrong-list { display: flex; flex-direction: column; gap: 10px; }
+  .wrong-item {
+    display: flex; align-items: center; gap: 14px; padding: 10px 14px;
+    background: var(--wrong-bg); border-radius: 10px; font-size: 14px;
+  }
+  .wrong-num { font-family: 'DM Mono', monospace; font-weight: 700; color: var(--wrong); min-width: 36px; }
+  .wrong-detail { color: var(--text-light); }
+  .wrong-detail strong.w { color: var(--wrong); }
+  .wrong-detail strong.c { color: var(--correct); }
+  .history-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--text-light); }
+  .history-list { display: flex; flex-direction: column; gap: 8px; }
+  .history-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; background: var(--bg); border-radius: 8px; font-size: 13px;
+  }
+  .history-round { font-family: 'DM Mono', monospace; font-weight: 600; color: var(--text-light); }
+  .history-rate { font-family: 'DM Mono', monospace; font-weight: 700; }
+  .locked-info {
+    background: var(--primary-light); border-radius: 10px; padding: 10px 14px;
+    font-size: 13px; color: var(--primary); margin-bottom: 20px; text-align: center;
+    max-width: 400px; width: 100%;
+  }
+  .locked-info strong { font-family: 'DM Mono', monospace; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<h1>判断对错</h1>
+<p class="subtitle">输入答案 · 逐题作答 · 查看结果</p>
+
+<!-- Step 1: 输入题数 -->
+<div id="step-count" class="card">
+  <label>一共有多少题？</label>
+  <div class="input-row">
+    <input type="number" id="total-input" min="1" max="200" placeholder="例如：50">
+    <button class="btn" onclick="confirmCount()">确定</button>
+  </div>
+</div>
+
+<!-- Step 2: 录入正确答案 -->
+<div id="step-correct" class="hidden">
+  <div class="progress-wrap">
+    <div class="progress-header">
+      <span class="progress-label">录入正确答案（只需一次）</span>
+      <span class="progress-num" id="correct-progress">0 / 0</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="correct-fill" style="width:0%"></div></div>
+  </div>
+  <div class="card">
+    <div class="tag" id="correct-tag">第 1 题</div>
+    <div class="input-row">
+      <input type="text" id="correct-input" placeholder="输入正确答案">
+      <button class="btn" onclick="submitCorrect()">下一题</button>
+    </div>
+    <button class="btn-back hidden" id="correct-back" onclick="goBackCorrect()">← 返回上一题</button>
+  </div>
+  <p class="hint">按 Enter 快速提交</p>
+</div>
+
+<!-- Step 3: 逐题作答 -->
+<div id="step-answer" class="hidden">
+  <div class="locked-info" id="locked-info"></div>
+  <div class="progress-wrap">
+    <div class="progress-header">
+      <span class="progress-label" id="answer-label">第 1 轮作答</span>
+      <span class="progress-num" id="answer-progress">0 / 0</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="answer-fill" style="width:0%"></div></div>
+  </div>
+  <div class="card">
+    <div class="tag" id="answer-tag">第 1 题</div>
+    <div class="input-row">
+      <input type="text" id="answer-input" placeholder="输入你的答案">
+      <button class="btn" id="answer-btn" onclick="submitAnswer()">下一题</button>
+    </div>
+    <button class="btn-back hidden" id="answer-back" onclick="goBackAnswer()">← 返回上一题</button>
+  </div>
+  <p class="hint">按 Enter 快速提交</p>
+</div>
+
+<!-- Step 4: 结果 -->
+<div id="step-result" class="hidden" style="max-width:500px;width:100%;">
+  <div class="card card-wide" style="text-align:center;margin-bottom:20px;">
+    <div class="round-badge" id="result-round-badge"></div>
+    <div class="score" id="result-score">0%</div>
+    <p class="score-sub" id="result-summary"></p>
+    <div class="dots" id="result-dots"></div>
+  </div>
+  <div class="card card-wide hidden" id="wrong-card" style="margin-bottom:20px;">
+    <div class="wrong-title" id="wrong-title"></div>
+    <div class="wrong-list" id="wrong-list"></div>
+  </div>
+  <div class="card card-wide hidden" id="history-card" style="margin-bottom:20px;">
+    <div class="history-title">历史记录</div>
+    <div class="history-list" id="history-list"></div>
+  </div>
+  <button class="btn btn-full" onclick="startNewRound()">再刷一轮</button>
+  <button class="btn-outline" onclick="resetAll()">重新设置答案</button>
+</div>
+
+<script>
+  let total = 0;
+  let correctAnswers = {};
+  let userAnswers = {};
+  let currentSetupQ = 1;
+  let currentAnswerQ = 1;
+  let roundNumber = 0;
+  let history = [];
+
+  const $ = id => document.getElementById(id);
+  const show = id => $(id).classList.remove('hidden');
+  const hide = id => $(id).classList.add('hidden');
+  const focus = id => setTimeout(() => $(id).focus(), 50);
+
+  $('total-input').addEventListener('keydown', e => { if (e.key === 'Enter') confirmCount(); });
+  $('correct-input').addEventListener('keydown', e => { if (e.key === 'Enter') submitCorrect(); });
+  $('answer-input').addEventListener('keydown', e => { if (e.key === 'Enter') submitAnswer(); });
+
+  function confirmCount() {
+    const n = parseInt($('total-input').value);
+    if (!n || n < 1 || n > 200) return;
+    total = n;
+    currentSetupQ = 1;
+    correctAnswers = {};
+    updateCorrectUI();
+    hide('step-count');
+    show('step-correct');
+    focus('correct-input');
+  }
+
+  function updateCorrectUI() {
+    $('correct-tag').textContent = `第 ${currentSetupQ} 题`;
+    $('correct-progress').textContent = `${currentSetupQ - 1} / ${total}`;
+    $('correct-fill').style.width = `${((currentSetupQ - 1) / total) * 100}%`;
+    if (currentSetupQ > 1) show('correct-back'); else hide('correct-back');
+  }
+
+  function submitCorrect() {
+    const val = $('correct-input').value.trim().toUpperCase();
+    if (!val) return;
+    correctAnswers[currentSetupQ] = val;
+    if (currentSetupQ < total) {
+      currentSetupQ++;
+      $('correct-input').value = '';
+      updateCorrectUI();
+      focus('correct-input');
+    } else {
+      hide('step-correct');
+      startNewRound();
+    }
+  }
+
+  function goBackCorrect() {
+    if (currentSetupQ > 1) {
+      currentSetupQ--;
+      $('correct-input').value = correctAnswers[currentSetupQ] || '';
+      updateCorrectUI();
+      focus('correct-input');
+    }
+  }
+
+  function startNewRound() {
+    roundNumber++;
+    currentAnswerQ = 1;
+    userAnswers = {};
+    $('answer-input').value = '';
+    $('locked-info').innerHTML = `答案已锁定：<strong>${total} 题</strong>　·　第 <strong>${roundNumber}</strong> 轮`;
+    updateAnswerUI();
+    hide('step-result');
+    show('step-answer');
+    focus('answer-input');
+  }
+
+  function updateAnswerUI() {
+    $('answer-tag').textContent = `第 ${currentAnswerQ} 题`;
+    $('answer-label').textContent = `第 ${roundNumber} 轮作答`;
+    $('answer-progress').textContent = `${currentAnswerQ - 1} / ${total}`;
+    $('answer-fill').style.width = `${((currentAnswerQ - 1) / total) * 100}%`;
+    $('answer-btn').textContent = currentAnswerQ === total ? '提交' : '下一题';
+    if (currentAnswerQ > 1) show('answer-back'); else hide('answer-back');
+  }
+
+  function submitAnswer() {
+    const val = $('answer-input').value.trim().toUpperCase();
+    if (!val) return;
+    userAnswers[currentAnswerQ] = val;
+    if (currentAnswerQ < total) {
+      currentAnswerQ++;
+      $('answer-input').value = '';
+      updateAnswerUI();
+      focus('answer-input');
+    } else {
+      hide('step-answer');
+      showResult();
+    }
+  }
+
+  function goBackAnswer() {
+    if (currentAnswerQ > 1) {
+      currentAnswerQ--;
+      $('answer-input').value = userAnswers[currentAnswerQ] || '';
+      updateAnswerUI();
+      focus('answer-input');
+    }
+  }
+
+  function showResult() {
+    let correctCount = 0;
+    const details = [];
+    for (let i = 1; i <= total; i++) {
+      const ok = userAnswers[i] === correctAnswers[i];
+      if (ok) correctCount++;
+      details.push({ q: i, yours: userAnswers[i], correct: correctAnswers[i], ok });
+    }
+    const rate = ((correctCount / total) * 100).toFixed(1);
+    const wrongOnes = details.filter(d => !d.ok);
+
+    history.push({ round: roundNumber, rate: parseFloat(rate), correctCount, wrongCount: total - correctCount });
+
+    $('result-round-badge').textContent = `第 ${roundNumber} 轮`;
+    const scoreEl = $('result-score');
+    scoreEl.textContent = `${rate}%`;
+    scoreEl.className = 'score ' + (rate >= 80 ? 'high' : rate >= 60 ? 'mid' : 'low');
+    $('result-summary').textContent = `共 ${total} 题，对了 ${correctCount} 题，错了 ${total - correctCount} 题`;
+
+    $('result-dots').innerHTML = details.map(d =>
+      `<div class="dot ${d.ok ? 'ok' : 'no'}" title="第${d.q}题: ${d.ok ? '✓' : '✗'}">${d.q}</div>`
+    ).join('');
+
+    if (wrongOnes.length > 0) {
+      $('wrong-title').textContent = `错题明细（${wrongOnes.length} 题）`;
+      $('wrong-list').innerHTML = wrongOnes.map(d =>
+        `<div class="wrong-item">
+          <span class="wrong-num">#${d.q}</span>
+          <span class="wrong-detail">你的答案 <strong class="w">${d.yours}</strong> → 正确答案 <strong class="c">${d.correct}</strong></span>
+        </div>`
+      ).join('');
+      show('wrong-card');
+    } else {
+      hide('wrong-card');
+    }
+
+    if (history.length > 1) {
+      $('history-list').innerHTML = history.slice().reverse().map(h =>
+        `<div class="history-item">
+          <span class="history-round">第 ${h.round} 轮</span>
+          <span class="history-rate" style="color:${h.rate >= 80 ? 'var(--correct)' : h.rate >= 60 ? 'var(--accent)' : 'var(--wrong)'}">${h.rate}%</span>
+          <span style="font-size:12px;color:var(--text-light)">对 ${h.correctCount} 错 ${h.wrongCount}</span>
+        </div>`
+      ).join('');
+      show('history-card');
+    } else {
+      hide('history-card');
+    }
+
+    show('step-result');
+  }
+
+  function resetAll() {
+    if (!confirm('确定要重置吗？正确答案和所有历史记录都会清除。')) return;
+    total = 0; correctAnswers = {}; userAnswers = {};
+    currentSetupQ = 1; currentAnswerQ = 1;
+    roundNumber = 0; history = [];
+    $('total-input').value = '';
+    $('correct-input').value = '';
+    $('answer-input').value = '';
+    hide('step-correct'); hide('step-answer'); hide('step-result');
+    show('step-count');
+    focus('total-input');
+  }
+
+  focus('total-input');
+</script>
+</body>
+</html>
